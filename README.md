@@ -100,7 +100,7 @@ Make sure Docker Desktop is running before starting the infrastructure.
 
 ```bash
 
-git clone YOUR\_PUBLIC\_GITHUB\_REPOSITORY\_URL
+git clone https://github.com/ashruth21/parikshahub-examination-platform.git
 
 cd parikshahub-examination-platform
 
@@ -108,7 +108,7 @@ cd parikshahub-examination-platform
 
 
 
-Replace the repository URL with the actual public GitHub repository URL.
+
 
 
 
@@ -548,21 +548,21 @@ parikshahub-examination-platform/
 
 
 
-\## Design Documentation
+## Design Documentation
 
 
 
-\- \[Technical Solution](docs/solution.md)
+- [Technical Solution](docs/solution.md)
 
-\- API specification: `docs/openapi.yaml` (planned)
+- [API Specification](docs/openapi.yaml)
 
-\- Event catalogue: `docs/events.md` (planned)
+- [Event Catalogue](docs/events.md)
 
-\- Operations guide: `docs/operations.md` (planned)
+- [Operations Guide](docs/operations.md)
 
 
 
-\## Future Improvements
+## Future Improvements
 
 
 
@@ -589,4 +589,5 @@ parikshahub-examination-platform/
 
 
 This repository is provided for software engineering assessment and demonstration purposes.
+
 
