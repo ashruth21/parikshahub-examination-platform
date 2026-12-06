@@ -1,0 +1,43 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/client"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL_EXAM")
+}
+
+model Centre {
+  id          String       @id @default(uuid())
+  name        String
+  address     String
+  capacity    Int
+  allocations Allocation[]
+}
+
+model Shift {
+  id          String       @id @default(uuid())
+  examCode    String
+  date        DateTime
+  shiftNumber Int
+  startTime   String
+  endTime     String
+  allocations Allocation[]
+
+  @@unique([examCode, date, shiftNumber])
+}
+
+model Allocation {
+  id          String   @id @default(uuid())
+  candidateId String   @unique
+  centreId    String
+  shiftId     String
+  seatNumber  Int
+  createdAt   DateTime @default(now())
+
+  centre Centre @relation(fields: [centreId], references: [id])
+  shift  Shift  @relation(fields: [shiftId], references: [id])
+
+  @@unique([centreId, shiftId, seatNumber])
+}

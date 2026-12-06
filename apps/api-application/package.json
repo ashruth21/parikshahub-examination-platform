@@ -1,0 +1,13 @@
+{
+    "private": true,
+    "name": "@pariksha/api-application",
+    "version": "1.0.0",
+    "type": "module",
+    "scripts": {
+        "dev": "tsx watch src/index.ts",
+        "build": "tsc"
+    },
+    "dependencies": {
+        "@pariksha/messaging": "^1.0.0"
+    }
+}

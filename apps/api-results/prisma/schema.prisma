@@ -1,0 +1,34 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/client"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL_RESULTS")
+}
+
+model ExamResult {
+  id             String   @id @default(uuid())
+  candidateId    String   @unique
+  examCode       String
+  rawScore       Decimal  @db.Decimal(10, 2)
+  normalizedScore Decimal @db.Decimal(10, 2)
+  status         String   @default("DRAFT")
+  revision       Int      @default(1)
+  publishedAt    DateTime?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+model ResultRevision {
+  id          String   @id @default(uuid())
+  candidateId String
+  revision    Int
+  reason      String
+  oldScore    Decimal? @db.Decimal(10, 2)
+  newScore    Decimal  @db.Decimal(10, 2)
+  createdAt   DateTime @default(now())
+
+  @@unique([candidateId, revision])
+}

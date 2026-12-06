@@ -1,0 +1,13 @@
+﻿{
+  "name": "@pariksha/worker-allocation",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "build": "tsc"
+  },
+  "dependencies": {
+    "@pariksha/messaging": "1.0.0"
+  }
+}

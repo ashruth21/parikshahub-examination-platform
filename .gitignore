@@ -1,0 +1,180 @@
+
+node_modules/
+dist/
+build/
+coverage/
+
+.env
+.env.*
+!.env.example
+
+*.log
+npm-debug.log*
+
+.DS_Store
+.vscode/
+.idea/
+
+uploads/
+storage/
+```
+
+This prevents your local credentials and generated files from being committed to GitHub.
+
+# Step 5. Start all infrastructure services
+
+Make sure Docker Desktop is open and its engine is running.
+
+In PowerShell, from:
+
+`C:\Users\shiva\OneDrive\Desktop\parikshahub-examination-platform`
+
+Run:
+
+**1. Validate Docker configuration**
+
+```powershell
+docker compose config
+```
+
+If the configuration is valid, proceed.
+
+**2. Download images and start containers**
+
+```powershell
+docker compose up -d
+```
+
+This downloads the required images the first time.
+
+**3. Check running containers**
+
+```powershell
+docker compose ps
+```
+
+You should see four containers.
+
+**4. Check logs**
+
+```powershell
+docker compose logs --tail=50
+```
+
+# Step 6. Open the management dashboards
+
+Once containers are running, these are the local addresses:
+
+<box border radius="lg" padding={3} gap={3}>
+  <row align="center" justify="between">
+    **RabbitMQ Management**
+    <badge color="success">Dashboard</badge>
+  </row>
+  <title size="xl" color="default">localhost:15672</title>
+  Username: `pariksha_admin`
+
+  Password: `local_dev_rabbit_password`
+
+  <button block variant="outline" onClick={() => GenUI.openUrl("http://localhost:15672")}>Open RabbitMQ <icon name="external-link" size="xs"/></button>
+  <divider color="subtle"/>
+  **MinIO Console**
+
+  <title size="xl">localhost:9001</title>
+  Username: `pariksha_minio`
+
+  Password: `local_dev_minio_password_123`
+
+  <button block variant="outline" onClick={() => GenUI.openUrl("http://localhost:9001")}>Open MinIO <icon name="external-link" size="xs"/></button>
+  <divider color="subtle"/>
+  **Other services**
+  - PostgreSQL: `localhost:5432`
+  - Redis: `localhost:6379`
+  - MinIO S3 API: `localhost:9000`
+</box>
+
+# Step 7. Verify database creation
+
+Run:
+
+```powershell
+docker exec -it parikshahub-postgres psql -U pariksha_admin -d postgres -c "\l"
+```
+
+You should find these three databases:
+
+- `pariksha_application`
+- `pariksha_exam`
+- `pariksha_results`
+
+Test Redis:
+
+```powershell
+docker exec -it parikshahub-redis redis-cli ping
+```
+
+Expected output:
+
+```text
+PONG
+```
+
+Test RabbitMQ:
+
+```powershell
+docker exec parikshahub-rabbitmq rabbitmq-diagnostics ping
+```
+
+Expected output:
+
+```text
+Ping succeeded
+```
+
+---
+
+# Phase 1 completion checklist
+
+{@body const tasks = ["Created PostgreSQL initialization SQL","Created docker-compose.yml","Created .env and .env.example","Configured .gitignore","Started all four containers","Verified three PostgreSQL databases","Verified Redis and RabbitMQ"]}
+{@body const [done,setDone] = DIL.useState([])}
+<box border radius="lg" padding={3} gap={2}>
+  <row justify="between" align="center">
+    **Infrastructure verification**
+    <title size="xl" tabularNums>{done.length}/{tasks.length}</title>
+  </row>
+  <box background="surface-tertiary" height="7px" radius="full" clip>
+    <box background="#16A34A" height="7px" radius="full" width={`${done.length/tasks.length*100}%`}/>
+  </box>
+  {#each tasks as task,i}
+    <checkbox key={i} checked={done.includes(i)} onChange={v=>setDone(old=>v?[...old,i]:old.filter(x=>x!==i))}>{task}</checkbox>
+  {/each}
+</box>
+
+## What comes next: Phase 2 — Backend foundation
+
+After you confirm the infrastructure works, we'll create:
+
+1. Root `package.json` with npm workspaces.
+2. Shared TypeScript configuration.
+3. Three Express + TypeScript services.
+4. Prisma configuration and independent database connections.
+5. RabbitMQ connection and event publisher.
+6. Transactional outbox implementation.
+7. Health-check endpoints.
+8. Dockerfiles for all backend services.
+
+**Your next task:** Execute Steps 5 and 7 and send me the output of:
+
+```powershell
+docker compose ps
+```
+
+If you encounter an error, send the exact error message rather than reinstalling everything.
+
+We'll move forward only after the infrastructure is verified. This will give us a reliable foundation for the Algohire assessment.
+
+# Generated Prisma clients
+apps/*/generated/
+
+# Temporary source backups
+*.backup
+*.bak

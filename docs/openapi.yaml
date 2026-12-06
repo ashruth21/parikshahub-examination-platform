@@ -1,0 +1,377 @@
+openapi: 3.0.3
+info:
+  title: ParikshaHub API
+  version: 1.0.0
+  description: API specification for the ParikshaHub examination platform prototype.
+
+servers:
+  - url: http://localhost:4001
+    description: Application Service
+  - url: http://localhost:4002
+    description: Examination Service
+  - url: http://localhost:4003
+    description: Results Service
+
+tags:
+  - name: Application
+  - name: Examination
+  - name: Results
+  - name: Health
+
+paths:
+  /:
+    get:
+      summary: Service information
+      responses:
+        "200":
+          description: Service is running
+
+  /health:
+    get:
+      summary: Check service health
+      responses:
+        "200":
+          description: Service and database are healthy
+        "503":
+          description: Service or database is unhealthy
+
+  /api/applications:
+    post:
+      tags:
+        - Application
+      summary: Submit a candidate application
+      description: Creates or updates a candidate, creates an application, and publishes application.submitted to RabbitMQ.
+      servers:
+        - url: http://localhost:4001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - fullName
+                - email
+                - phone
+                - examCode
+              properties:
+                fullName:
+                  type: string
+                  minLength: 2
+                  maxLength: 100
+                  example: Candidate Name
+                email:
+                  type: string
+                  format: email
+                  example: candidate@example.com
+                phone:
+                  type: string
+                  minLength: 10
+                  maxLength: 15
+                  example: "9876543210"
+                examCode:
+                  type: string
+                  minLength: 2
+                  maxLength: 30
+                  example: PARIKSHA-2026
+      responses:
+        "201":
+          description: Application submitted and event published
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: Application submitted successfully
+                  application:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      candidateId:
+                        type: string
+                        format: uuid
+                      examCode:
+                        type: string
+                      status:
+                        type: string
+                      feeAmount:
+                        type: number
+                      feeWaived:
+                        type: boolean
+                  eventPublished:
+                    type: boolean
+                    example: true
+        "400":
+          description: Invalid application details
+        "503":
+          description: Messaging service is unavailable
+        "500":
+          description: Application submission failed
+
+  /api/allocations/{candidateId}:
+    get:
+      tags:
+        - Examination
+      servers:
+        - url: http://localhost:4002
+      summary: Retrieve a candidate's examination allocation
+      parameters:
+        - name: candidateId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Allocation retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  allocation:
+                    type: object
+                    properties:
+                      allocationId:
+                        type: string
+                        format: uuid
+                      candidateId:
+                        type: string
+                        format: uuid
+                      centre:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                            format: uuid
+                          name:
+                            type: string
+                          address:
+                            type: string
+                      exam:
+                        type: object
+                        properties:
+                          code:
+                            type: string
+                          date:
+                            type: string
+                            format: date-time
+                          shiftNumber:
+                            type: integer
+                          startTime:
+                            type: string
+                          endTime:
+                            type: string
+                      seatNumber:
+                        type: integer
+                      allocatedAt:
+                        type: string
+                        format: date-time
+        "400":
+          description: Invalid candidate ID
+        "404":
+          description: No examination allocation found
+        "500":
+          description: Unable to retrieve allocation
+
+  /api/results/score:
+    post:
+      tags:
+        - Results
+      servers:
+        - url: http://localhost:4003
+      summary: Calculate and save a draft examination score
+      description: Correct answers receive 1 mark, incorrect answers lose 0.25 marks, unanswered questions receive 0, and dropped questions receive 1 mark. Exact answer-set matching is used for multiple-correct-answer questions.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - candidateId
+                - examCode
+                - questions
+              properties:
+                candidateId:
+                  type: string
+                  format: uuid
+                examCode:
+                  type: string
+                  minLength: 2
+                  maxLength: 30
+                questions:
+                  type: array
+                  minItems: 1
+                  items:
+                    type: object
+                    required:
+                      - questionId
+                      - correctAnswers
+                      - selectedAnswers
+                    properties:
+                      questionId:
+                        type: string
+                      correctAnswers:
+                        type: array
+                        items:
+                          type: string
+                      selectedAnswers:
+                        type: array
+                        items:
+                          type: string
+                      dropped:
+                        type: boolean
+                        default: false
+      responses:
+        "200":
+          description: Score calculated and saved as a draft
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  result:
+                    type: object
+                    properties:
+                      candidateId:
+                        type: string
+                        format: uuid
+                      examCode:
+                        type: string
+                      rawScore:
+                        type: number
+                      normalizedScore:
+                        type: number
+                      status:
+                        type: string
+                        example: DRAFT
+                      revision:
+                        type: integer
+                  breakdown:
+                    type: object
+                    properties:
+                      correct:
+                        type: integer
+                      incorrect:
+                        type: integer
+                      unanswered:
+                        type: integer
+                      dropped:
+                        type: integer
+                      totalQuestions:
+                        type: integer
+                      score:
+                        type: number
+        "400":
+          description: Invalid scoring request or duplicate question IDs
+        "409":
+          description: Published result cannot be overwritten
+        "500":
+          description: Unable to calculate examination score
+
+  /api/results/{candidateId}/publish:
+    post:
+      tags:
+        - Results
+      servers:
+        - url: http://localhost:4003
+      summary: Publish a draft examination result
+      description: Changes a draft result to PUBLISHED. This endpoint currently has no administrator authentication.
+      parameters:
+        - name: candidateId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Result published successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  result:
+                    type: object
+                    properties:
+                      candidateId:
+                        type: string
+                        format: uuid
+                      examCode:
+                        type: string
+                      normalizedScore:
+                        type: number
+                      status:
+                        type: string
+                        example: PUBLISHED
+                      revision:
+                        type: integer
+                      publishedAt:
+                        type: string
+                        format: date-time
+        "400":
+          description: Invalid candidate ID
+        "404":
+          description: Result not found
+        "409":
+          description: Result has already been published
+        "500":
+          description: Unable to publish result
+
+  /api/results/{candidateId}:
+    get:
+      tags:
+        - Results
+      servers:
+        - url: http://localhost:4003
+      summary: Retrieve a published examination result
+      description: Returns a result only when its status is PUBLISHED. Candidate authentication is not yet implemented.
+      parameters:
+        - name: candidateId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Published result retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  candidateId:
+                    type: string
+                    format: uuid
+                  examCode:
+                    type: string
+                  score:
+                    type: number
+                  status:
+                    type: string
+                    example: PUBLISHED
+                  revision:
+                    type: integer
+                  publishedAt:
+                    type: string
+                    format: date-time
+        "400":
+          description: Invalid candidate ID
+        "404":
+          description: Published result not found
+        "500":
+          description: Unable to retrieve result
